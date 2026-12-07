@@ -1,0 +1,15 @@
+# Artefactos grandes de análisis (no se suben a Git)
+extracted/
+*.apk
+*.swf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# Sistema
+.DS_Store

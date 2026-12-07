@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FapWall Customizer — Sistema de personalización</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <h1>FapWall Customizer</h1>
+        <p class="subtitle">Sistema de personalización · basado en el análisis RE de <code>FapWall v0.7</code></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnExport" class="ghost" title="Exportar diseño actual como JSON">⬇ Exportar</button>
+      <button id="btnImport" class="ghost" title="Importar un diseño JSON">⬆ Importar</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button id="btnResetAll" class="ghost danger" title="Restablecer diseño (no borra ranuras)">↺ Restablecer</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ================= ESCENA ================= -->
+    <section class="stage-column">
+      <div id="stage" class="stage">
+        <!-- capa 1: pared -->
+        <div id="wallDefault" class="wall-default"></div>
+        <img id="wallImg" class="wall-img" alt="" hidden>
+        <!-- capa 2: suelo -->
+        <div class="floor"></div>
+        <!-- capa 3: personaje 2D base (SVG paramétrico) -->
+        <svg id="charSvg" class="char-svg" viewBox="0 0 450 640" preserveAspectRatio="xMidYMid meet"
+             xmlns="http://www.w3.org/2000/svg" aria-label="Personaje base"></svg>
+        <!-- capa 4: dibujo de accesorios/ropa ENCIMA del modelo base -->
+        <canvas id="drawCanvas" width="900" height="1280"></canvas>
+        <!-- cursor de pincel -->
+        <div id="brushCursor" class="brush-cursor" hidden></div>
+      </div>
+      <p class="stage-hint">🎨 La capa de dibujo queda <strong>encima</strong> del modelo base: dibuja ropa o accesorios sobre él. La imagen se aplica a la pared del fondo.</p>
+    </section>
+
+    <!-- ================= PANEL ================= -->
+    <aside class="panel">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="wall">🖼️ Pared</button>
+        <button class="tab" data-tab="base">🧍 Modelo base</button>
+        <button class="tab" data-tab="draw">🖌️ Dibujo</button>
+        <button class="tab" data-tab="slots">💾 Ranuras</button>
+      </nav>
+
+      <!-- ---------- PARED ---------- -->
+      <section class="tab-page active" data-page="wall">
+        <h2>Imagen en la pared</h2>
+        <p class="hint">Elige cualquier imagen de tu equipo y se aplicará al fondo de la escena.</p>
+        <div class="control">
+          <label class="file-btn">
+            📷 Elegir imagen…
+            <input type="file" id="wallFile" accept="image/*" hidden>
+          </label>
+          <button id="wallClear" class="ghost small">Quitar imagen</button>
+        </div>
+        <div class="control stack">
+          <label>Ajuste:
+            <select id="wallFit">
+              <option value="cover" selected>Cubrir</option>
+              <option value="contain">Contener</option>
+            </select>
+          </label>
+          <label>Escala: <output id="wallScaleVal">100 %</output>
+            <input type="range" id="wallScale" min="100" max="220" value="100" step="1">
+          </label>
+        </div>
+        <p class="hint soft">Consejo: usa una foto tuya o cualquier ilustración; la pared se mantiene detrás del personaje y del dibujo.</p>
+      </section>
+
+      <!-- ---------- MODELO BASE ---------- -->
+      <section class="tab-page" data-page="base">
+        <h2>Modelo base 2D</h2>
+        <p class="hint">Elige el color del modelo y cambia sus proporciones con los sliders.</p>
+        <div class="control">
+          <label class="color-row">Color del modelo base
+            <input type="color" id="baseColor" value="#e8b98a">
+          </label>
+          <button id="baseReset" class="ghost small">Reiniciar</button>
+        </div>
+        <div class="sliders" id="baseSliders">
+          <label>Altura <output data-for="height">1.00</output>
+            <input type="range" data-param="height" min="0.7" max="1.35" step="0.01" value="1"></label>
+          <label>Cabeza <output data-for="head">1.00</output>
+            <input type="range" data-param="head" min="0.75" max="1.35" step="0.01" value="1"></label>
+          <label>Torso (ancho) <output data-for="torsoW">1.00</output>
+            <input type="range" data-param="torsoW" min="0.7" max="1.5" step="0.01" value="1"></label>
+          <label>Torso (largo) <output data-for="torsoH">1.00</output>
+            <input type="range" data-param="torsoH" min="0.75" max="1.35" step="0.01" value="1"></label>
+          <label>Brazos <output data-for="arms">1.00</output>
+            <input type="range" data-param="arms" min="0.7" max="1.4" step="0.01" value="1"></label>
+          <label>Piernas <output data-for="legs">1.00</output>
+            <input type="range" data-param="legs" min="0.7" max="1.4" step="0.01" value="1"></label>
+          <label>Grosor de extremidades <output data-for="limbs">1.00</output>
+            <input type="range" data-param="limbs" min="0.7" max="1.5" step="0.01" value="1"></label>
+        </div>
+      </section>
+
+      <!-- ---------- DIBUJO ---------- -->
+      <section class="tab-page" data-page="draw">
+        <h2>Accesorios y ropa</h2>
+        <p class="hint">Dibuja <strong>encima</strong> del modelo base: ropa, accesorios, detalles… La capa se guarda con el personaje.</p>
+        <div class="control">
+          <div class="mode-group">
+            <button id="modeBrush" class="mode active" title="Pincel">🖌️ Pincel</button>
+            <button id="modeEraser" class="mode" title="Goma">🧽 Goma</button>
+          </div>
+          <button id="btnUndo" class="ghost small" title="Deshacer último trazo (Ctrl+Z)">↩ Deshacer</button>
+        </div>
+        <div class="palette" id="palette"></div>
+        <div class="control">
+          <label class="color-row">Color
+            <input type="color" id="brushColor" value="#1a1a1a">
+          </label>
+        </div>
+        <div class="control stack">
+          <label>Grosor: <output id="brushSizeVal">12</output>
+            <input type="range" id="brushSize" min="2" max="60" value="12" step="1">
+          </label>
+        </div>
+        <div class="control">
+          <button id="btnClearDraw" class="ghost small danger">🗑 Borrar toda la capa</button>
+        </div>
+      </section>
+
+      <!-- ---------- RANURAS ---------- -->
+      <section class="tab-page" data-page="slots">
+        <h2>Ranuras de personaje</h2>
+        <p class="hint">Guarda el modelo base personalizado (color + proporciones + pared + dibujo) en una ranura nueva.</p>
+        <div class="control">
+          <button id="btnSaveNew" class="primary">➕ Guardar como nueva ranura</button>
+          <button id="btnSaveActive" class="ghost small" title="Sobrescribe la ranura cargada">💾 Guardar</button>
+        </div>
+        <p id="storageNote" class="hint warn" hidden>⚠️ Este navegador no permite almacenamiento persistente; las ranuras durarán sólo hasta cerrar la pestaña.</p>
+        <ul class="slot-list" id="slotList"></ul>
+        <p class="hint soft" id="slotsEmpty">Aún no hay ranuras creadas.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>Análisis RE documentado en <code>docs/apk-analysis.md</code> · metodología de
+      <a href="https://github.com/AIshihzong/awesome-reverse-engineer-anything" target="_blank" rel="noopener">awesome-reverse-engineer-anything</a></span>
+  </footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
