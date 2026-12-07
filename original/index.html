@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FapWall — APK original (Flash)</title>
+  <script>
+    // Configuración de Ruffle antes de cargar el polyfill
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      autoplay: "on",
+      unmuteOverlay: "hidden",
+      letterbox: "on",
+      warnOnUnsupportedContent: true,
+      contextMenu: "rightClickOnly"
+    };
+  </script>
+  <script src="../node_modules/@ruffle-rs/ruffle/ruffle.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%;
+      background: #0d0b12;
+      color: #ece8f4;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      display: flex; flex-direction: column;
+    }
+    .bar {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 7px 14px;
+      background: #1d1926; border-bottom: 1px solid #38314a;
+      font-size: 12.5px; color: #9d94b5;
+    }
+    .bar strong { color: #c699cb; }
+    .bar .warn { color: #e8c27a; font-size: 11.5px; }
+    #container { flex: 1; position: relative; min-height: 0; }
+    object, embed {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      border: 0;
+    }
+    #status {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; gap: 8px;
+      align-items: center; justify-content: center;
+      color: #9d94b5; font-size: 14px; text-align: center;
+      pointer-events: none;
+    }
+    #status .spinner {
+      width: 34px; height: 34px;
+      border: 3px solid #38314a; border-top-color: #c699cb;
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span>🕹️ <strong>APK original</strong> · <code>fapwall-mobile.swf</code> (69 MB) embebido con Ruffle</span>
+    <span class="warn">⚠ Puede tardar en cargar · si «guardar en el dispositivo» falla, es una limitación del emulador con las APIs de Adobe AIR</span>
+  </div>
+  <div id="container">
+    <div id="status">
+      <div class="spinner"></div>
+      <div>Cargando el APK original… (69 MB, se parsea con WebAssembly)</div>
+    </div>
+    <!-- Ruffle detecta este <object> y lo reemplaza por su reproductor -->
+    <object id="swf" type="application/x-shockwave-flash" data="fapwall-mobile.swf">
+      <param name="movie" value="fapwall-mobile.swf">
+      <param name="allowFullScreen" value="true">
+      <param name="allowScriptAccess" value="sameDomain">
+    </object>
+  </div>
+  <script>
+    // Ocultar el estado de carga cuando Ruffle monte su player
+    const hideStatus = () => { const s = document.getElementById('status'); if (s) s.style.display = 'none'; };
+    window.addEventListener('load', () => setTimeout(hideStatus, 800));
+    // Ruffle expone eventos de progreso en su player
+    document.addEventListener('ruffle-loaded', hideStatus);
+    // Fallback: ocultar de todos modos a los 15 s para no tapar el contenido
+    setTimeout(hideStatus, 15000);
+  </script>
+</body>
+</html>

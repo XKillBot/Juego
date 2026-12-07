@@ -119,24 +119,39 @@ sliders con `100 %`, paleta `#c699cb` / `#75576c`.
 | Accesorios/ropa sobre el modelo base | capas `*_over` (PNG base64 superpuesto a cada parte) + `*_Painter_Mask` (dibujo por máscara) |
 | Guardado en nueva ranura de personaje | los 9 `DefineBinaryData` son presets serializados = ranuras de personaje |
 
-## 5. Implementación derivada: `customizer/`
+## 5. Implementación derivada: app híbrida (`index.html` + `original/` + `customizer/`)
 
- parchear el binario Flash no es práctico (SWF de 69 MB con AS3 bytecode, sin toolchain
-JVM en este entorno), así que —como se autoriza en la petición— el sistema nuevo se
-implementa como **app HTML/CSS/JS original** (`customizer/index.html`) que replica la
-misma arquitectura de datos:
+Parchear el binario Flash no es práctico (SWF de 69 MB con AS3 bytecode, sin toolchain
+JVM en este entorno), así que la entrega es una **app HTML con dos pestañas**:
+
+### 5.1 🕹️ `original/` — el APK original embebido (Ruffle)
+
+El `fapwall-mobile.swf` se sirve **tal cual** dentro de `original/index.html` con
+[Ruffle](https://github.com/ruffle-rs/ruffle) (emulador de Flash en WebAssembly,
+paquete npm `@ruffle-rs/ruffle`): conserva las **animaciones, sonidos, arte y lógica
+originales** sin reimplementar nada. Limitación esperable: las APIs de Adobe AIR
+(guardar en el dispositivo) pueden no existir en el navegador.
+
+### 5.2 🎨 `customizer/` — sistema de personalización nuevo + sonidos originales
+
+App HTML/CSS/JS original que replica la arquitectura de datos hallada:
 
 - **Pared**: cualquier imagen del usuario (upload → dataURL, escala/ajuste).
-- **Modelo base**: mannequín SVG paramétrico (arte original, sin assets del APK):
-  color base + 7 sliders de proporciones (altura, cabeza, torso, brazos, piernas, grosor).
-- **Capa de dibujo**: canvas por encima del modelo base (pincel, goma, paleta, grosor,
-  deshacer) para pintar accesorios/ropa encima del personaje — análogo a `*_over` + painter.
-- **Ranuras**: slots en `localStorage` con miniatura; «Guardar como nueva ranura» crea
-  una ranura nueva, como los `DefineBinaryData` originales. Exportar/importar JSON.
+- **Modelo base**: mannequín SVG paramétrico (arte original): color base
+  (`character_tone`/`*_colorize`) + 7 sliders de proporciones (`*_settings`).
+- **Capa de dibujo**: canvas por encima del modelo base (pincel, goma, paleta,
+  grosor, deshacer) — análogo a `*_over` + `*_Painter_Mask`.
+- **Ranuras**: slots en `localStorage` con miniatura; «Guardar como nueva ranura»
+  crea una ranura nueva, como los `DefineBinaryData` originales. Exportar/importar JSON.
+- **Sonidos originales**: `scripts/extract_assets.py` extrae los 13 `DefineSound`
+  (MP3) del SWF → `customizer/sfx/`: música en bucle (id 83) + efectos por acción
+  (ids 84–95).
 
-**Nota legal:** no se redistribuye ningún asset extraído del APK; el SWF, el APK y las
-imágenes extraídas quedan fuera de Git (`.gitignore`). Todo el código y el arte del
-customizer son originales.
+**Nota legal / de repositorio:** los assets extraídos (SWF, MP3) y `node_modules/`
+**no se commitean** (`.gitignore`); se regeneran con `scripts/extract_assets.py` y
+`npm install` desde el APK que ya está en el repo. El código y el arte del
+customizer son originales; Ruffle es software de terceros (licencias MIT/Apache
+incluidas en su paquete npm).
 
 ## 6. Reproducción
 

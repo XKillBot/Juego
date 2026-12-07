@@ -1,0 +1,13 @@
+{
+  "name": "juego-fapwall",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FapWall: APK original embebido (Ruffle) + sistema de personalización HTML",
+  "scripts": {
+    "extract-assets": "python3 scripts/extract_assets.py",
+    "serve": "python3 -m http.server 8000 --bind 0.0.0.0"
+  },
+  "dependencies": {
+    "@ruffle-rs/ruffle": "^0.8.0"
+  }
+}

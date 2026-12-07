@@ -40,6 +40,71 @@ let brush = { color: '#1a1a1a', size: 12, mode: 'brush' };
 let store = { active: null, slots: {} };
 let storageOK = true;
 
+/* ================= SONIDOS ORIGINALES (extraídos del SWF, scripts/extract_assets.py) ================= */
+const SFX_SRC = {
+  save: 'sfx/84.mp3', load: 'sfx/85.mp3', click: 'sfx/86.mp3',
+  stroke: 'sfx/87.mp3', undo: 'sfx/88.mp3', clear: 'sfx/89.mp3',
+  exp: 'sfx/90.mp3', imp: 'sfx/91.mp3', err: 'sfx/92.mp3',
+  del: 'sfx/93.mp3', rename: 'sfx/94.mp3', fresh: 'sfx/95.mp3'
+};
+const MUSIC_SRC = 'sfx/83.mp3';
+let sfxOn = true, musicOn = false, music = null;
+
+function loadAudioPrefs() {
+  try {
+    sfxOn = localStorage.getItem('fapwall.audio.sfx') !== 'off';
+    musicOn = localStorage.getItem('fapwall.audio.music') === 'on';
+  } catch (_) { /* sin storage: defaults */ }
+  syncAudioUI();
+}
+
+function persistAudioPrefs() {
+  try {
+    localStorage.setItem('fapwall.audio.sfx', sfxOn ? 'on' : 'off');
+    localStorage.setItem('fapwall.audio.music', musicOn ? 'on' : 'off');
+  } catch (_) { /* noop */ }
+}
+
+function playSfx(role) {
+  if (!sfxOn || !SFX_SRC[role]) return;
+  try {
+    const a = new Audio(SFX_SRC[role]);
+    a.volume = role === 'stroke' ? 0.35 : 0.7;
+    const pr = a.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+  } catch (_) { /* noop */ }
+}
+
+function syncAudioUI() {
+  const bm = $('#btnMusic'), bs = $('#btnSfx');
+  if (bm) bm.textContent = musicOn ? '🎵 Música: ON' : '🎵 Música: OFF';
+  if (bs) bs.textContent = sfxOn ? '🔊 Efectos: ON' : '🔊 Efectos: OFF';
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  if (musicOn) {
+    if (!music) {
+      music = new Audio(MUSIC_SRC);
+      music.loop = true;
+      music.volume = 0.5;
+    }
+    const pr = music.play();
+    if (pr && typeof pr.catch === 'function') pr.catch(() => { musicOn = false; syncAudioUI(); });
+  } else if (music) {
+    music.pause();
+  }
+  persistAudioPrefs();
+  syncAudioUI();
+}
+
+function toggleSfx() {
+  sfxOn = !sfxOn;
+  persistAudioPrefs();
+  syncAudioUI();
+  if (sfxOn) playSfx('click');
+}
+
 /* ---------------- utilidades ---------------- */
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -180,7 +245,9 @@ async function onWallFile(ev) {
     const dataURL = await fileToResizedDataURL(file, 1280, 'image/jpeg', 0.82);
     wall.src = dataURL;
     renderWall();
+    playSfx('fresh');
   } catch (e) {
+    playSfx('err');
     alert('No se pudo leer la imagen: ' + e.message);
   }
   ev.target.value = '';
@@ -249,6 +316,7 @@ function initCanvas() {
     strokes.push(current);
     drawStroke(current);
     updateUndoState();
+    playSfx('stroke');
   });
 
   canvas.addEventListener('pointermove', (ev) => {
@@ -367,6 +435,7 @@ function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
     return true;
   } catch (e) {
+    playSfx('err');
     alert('No se pudo guardar: el almacenamiento del navegador está lleno.\nPrueba a eliminar alguna ranura o usar una imagen de pared más pequeña.');
     return false;
   }
@@ -497,6 +566,7 @@ async function saveAsNewSlot() {
   store.active = id;
   persist();
   renderSlots();
+  playSfx('fresh');
 }
 
 async function saveActiveSlot() {
@@ -507,6 +577,7 @@ async function saveActiveSlot() {
   slot.thumb = await makeThumb();
   persist();
   renderSlots();
+  playSfx('save');
 }
 
 function loadSlot(id) {
@@ -516,6 +587,7 @@ function loadSlot(id) {
   applyData(slot.data || {});
   persist();
   renderSlots();
+  playSfx('load');
 }
 
 function renameSlot(id) {
@@ -526,6 +598,7 @@ function renameSlot(id) {
   slot.name = name.trim() || slot.name;
   persist();
   renderSlots();
+  playSfx('rename');
 }
 
 function deleteSlot(id) {
@@ -536,6 +609,7 @@ function deleteSlot(id) {
   if (store.active === id) store.active = null;
   persist();
   renderSlots();
+  playSfx('del');
 }
 
 function renderSlots() {
@@ -615,6 +689,7 @@ function bindBaseControls() {
     base = { ...DEFAULT_BASE };
     syncBaseUI();
     renderCharacter();
+    playSfx('clear');
   });
 }
 
@@ -659,6 +734,7 @@ function bindDrawControls() {
     strokes = [];
     redrawAllStrokes();
     updateUndoState();
+    playSfx('clear');
   });
 
   window.addEventListener('keydown', (e) => {
@@ -678,6 +754,7 @@ function undoStroke() {
   strokes.pop();
   redrawAllStrokes();
   updateUndoState();
+  playSfx('undo');
 }
 
 function syncModeUI() {
@@ -689,6 +766,7 @@ function syncModeUI() {
 function bindTabs() {
   $$('.tab').forEach(tab => {
     tab.addEventListener('click', () => {
+      playSfx('click');
       $$('.tab').forEach(t => t.classList.remove('active'));
       $$('.tab-page').forEach(p => p.classList.remove('active'));
       tab.classList.add('active');
@@ -700,6 +778,7 @@ function bindTabs() {
 function bindWallControls() {
   $('#wallFile').addEventListener('change', onWallFile);
   $('#wallClear').addEventListener('click', () => {
+    if (wall.src) playSfx('clear');
     wall.src = null;
     renderWall();
   });
@@ -728,6 +807,7 @@ function bindGlobalActions() {
     a.href = href;
     a.download = `fapwall-diseno-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
+    playSfx('exp');
   });
 
   $('#btnImport').addEventListener('click', () => $('#importFile').click());
@@ -741,7 +821,9 @@ function bindGlobalActions() {
         throw new Error('el JSON no parece un diseño exportado');
       }
       applyData(data);
+      playSfx('imp');
     } catch (err) {
+      playSfx('err');
       alert('No se pudo importar: ' + err.message);
     }
     e.target.value = '';
@@ -750,12 +832,14 @@ function bindGlobalActions() {
   $('#btnResetAll').addEventListener('click', () => {
     if (!confirm('¿Restablecer el diseño actual? (las ranuras guardadas no se tocan)')) return;
     applyData({ wall: { src: null, scale: 1, fit: 'cover' }, base: { ...DEFAULT_BASE }, strokes: [] });
+    playSfx('clear');
   });
 }
 
 /* ================= arranque ================= */
 function init() {
   loadStore();
+  loadAudioPrefs();
   bindTabs();
   bindWallControls();
   bindBaseControls();
@@ -763,6 +847,8 @@ function init() {
   bindGlobalActions();
   initCanvas();
 
+  $('#btnMusic').addEventListener('click', toggleMusic);
+  $('#btnSfx').addEventListener('click', toggleSfx);
   $('#btnSaveNew').addEventListener('click', saveAsNewSlot);
   $('#btnSaveActive').addEventListener('click', saveActiveSlot);
 

@@ -16,6 +16,7 @@ ingeniería inversa del APK **FapWall v0.7** incluido en el repositorio
 | 🖌️ **Accesorios y ropa** | Capa de dibujo **encima** del modelo base: pincel con paleta de colores, grosor variable, goma y deshacer (Ctrl+Z) para pintar ropa/accesorios sobre el personaje |
 | 💾 **Ranuras de personaje** | «Guardar como nueva ranura» crea una ranura nueva en el navegador (con miniatura generada a partir de la escena), además de guardar/cargar/renombrar/eliminar. Análogo a los presets `DefineBinaryData` del APK original |
 | ⬇⬆ **Exportar / Importar** | El diseño completo (pared + modelo + dibujo) se exporta como JSON y se vuelve a importar |
+| 🔊 **Sonidos originales** | Los 13 MP3 extraídos del SWF del APK (`scripts/extract_assets.py` → `sfx/`): música de fondo en bucle (botón 🎵) y efectos en cada acción —subir imagen, trazo, deshacer, guardar/cargar/renombrar/eliminar ranura, exportar/importar, errores— con interruptor de efectos (🔊) |
 
 ## Ejecución
 
@@ -37,11 +38,24 @@ customizer/
 └── js/app.js       # personaje paramétrico, capa de dibujo, ranuras, export
 ```
 
+## Sonidos
+
+Antes de usarlos, extrae los MP3 del APK (no van en Git):
+
+```bash
+python3 scripts/extract_assets.py   # desde la raíz del repo
+```
+
+Los efectos se asignan por ID de `DefineSound`: `84` guardar, `85` cargar, `86`
+clic, `87` trazo, `88` deshacer, `89` borrar, `90` exportar, `91` importar, `92`
+error, `93` eliminar, `94` renombrar, `95` ranura nueva · `83` = música (bucle).
+Si el archivo no existe, la app sigue funcionando en silencio.
+
 ## Notas
 
 - Las ranuras se guardan en `localStorage` (clave `fapwall.customizer.v1`); si el
   navegador bloquea el almacenamiento, la app lo avisa y las ranuras duran sólo la
   sesión.
-- Todo el arte (mannequín) y el código son **originales**: no se distribuye ningún
-  asset extraído del APK (el SWF, el APK y las imágenes extraídas quedan fuera de Git
-  vía `.gitignore`).
+- Todo el **código** y el arte del mannequín son **originales**. Los MP3 de `sfx/`
+  y el SWF son assets del APK local, extraídos por script y **no commiteados**
+  (`.gitignore`); el emulador Ruffle tampoco va en Git (`npm install`).
